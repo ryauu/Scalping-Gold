@@ -65,7 +65,7 @@ Khung giờ khác, buffer, RR khác, lọc độ rộng vùng Á, kịch bản s
 | 2026-10-14 | 4 (C3) | — | C3 — Quy ước mô phỏng (bước 4) | Dữ liệu M1 là giá bid; 1 point = 0,01. Spread = trung vị spread năm đó × 1,25; slip = 5 points mỗi lần khớp (vào và ra); cột spread từng nến không dùng. BUY vào tại Open nến kế + spread + slip; SELL vào tại Open nến kế − slip. R_dist = \|giá vào đã gồm chi phí − SL\|; TP = giá vào ± 2×R_dist. Kích hoạt: BUY, SL khi bid low ≤ SL, TP khi bid high ≥ TP; SELL, SL khi bid high + spread ≥ SL, TP khi bid low + spread ≤ TP. Thoát tại mức kích hoạt: BUY trừ slip, SELL cộng slip. Kiểm tra từ chính nến vào lệnh. Gap qua SL: thoát tại Open (BUY: Open − slip; SELL: Open + spread + slip). Gap qua TP: chỉ lấy đúng mức TP. Chạm cả hai trong một nến: tính SL. Thoát cứng: nến đầu tiên có giờ ≥ 16:00 UTC, tại Open (BUY: − slip; SELL: + spread + slip). Hết dữ liệu trước 16:00: thoát tại Close nến cuối, ghi DATA_END và đếm. entry_delay được ghi lại, không dùng để lọc. | Đã chốt trước P&L |
 | 2026-10-14 | 5 (C4) | — | C4 — Đo lường (bước 5) | (a) “8 năm lịch” = 2018-2025; năm 2025 tính là một năm dù chỉ đến 30/6; điều kiện: kỳ vọng dương ở ít nhất 5 trong 8 năm. (b) Kỳ vọng = trung bình pnl_r; profit factor = tổng pnl_r dương / \|tổng pnl_r âm\|; lệnh pnl_r = 0 không tính vào bên nào. (c) Kiểm soát ngẫu nhiên: với mỗi lệnh thật, mô phỏng cả BUY và SELL cùng entry_time, cùng entry_open, cùng khoảng cách SL theo giá d = \|entry_open − SL gốc\| (SL BUY = entry_open − d, SL SELL = entry_open + d), TP = 2R theo C3, cùng chi phí. Mỗi lần mô phỏng rút ngẫu nhiên BUY hoặc SELL cho từng lệnh với xác suất 0,5; 1.000 lần; seed cố định (seed = 42); thống kê = kỳ vọng; p = (1 + số lần kỳ vọng ngẫu nhiên ≥ kỳ vọng thật) / 1001. | Đã chốt trước P&L |
 | 2026-10-16 | 6 (Quy tắc Baseline Data v2) | — | Quy tắc cập nhật Baseline PRIMARY trên dữ liệu Data v2 (Europe/Nicosia, build_data.py v2.0, tag data-v2) | (1) Nguồn dữ liệu mới Data v2 (Europe/Nicosia, build_data.py v2.0, commit dữ liệu gắn tag git data-v2) thay thế hoàn toàn dữ liệu cũ v1.0. (2) Kết quả trên Data v2 THAY THẾ HOÀN TOÀN kết quả cũ (Data v1); tuyệt đối không chọn lựa (no cherry-picking) giữa hai kết quả. (3) Tham số Baseline (Mục 4) và 5 tiêu chí PASS (Mục 5) giữ nguyên vẹn 100%. (4) Số thử nghiệm thật $N_{\text{trials}}$ KHÔNG TĂNG ($N_{\text{trials}} = 1$) do đây là khắc phục lỗi dữ liệu (data defect fix), không phải thử nghiệm chiến lược mới. (5) Chỉ chạy trên lớp Development (2018-01-01 → 2025-06-30). Bảo toàn tuyệt đối Robustness và Holdout. (6) Báo cáo song song cả hai cột để ghi nhận khách quan tác động của việc sửa lỗi múi giờ. | Đã chốt trước khi chạy lại P&L *(soạn thảo ngày 16/10 trước lần chạy, commit ngày 21/10)* |
-| 2026-10-21 | 8 | 2 | Đăng ký thử nghiệm SMC Sweep Confirmation v1 (Lọc Sweep Thanh khoản + Xác nhận Cấu trúc & FVG) trên lớp Development (2018-01-01 → 2025-06-30) | Mục 5 (đạt cả 5 điều kiện, với C5 điều chỉnh đa so sánh $p \le 0{,}025$ do $N_{\text{trials}} = 2$). Chi tiết đặc tả logic đóng băng xem tiểu mục 4, 4.1, 4.2, 4.3, 4.4, 4.5, 4.5.1 và 4.6 bên dưới. | Không thể PASS do thiếu mẫu (747 < 800 lệnh theo C1); chạy P&L mô tả thuần túy, tính $N_{\text{trials}} = 3$ cho bản thiết kế tiếp theo (v1.0 tag `prereg-smc-v1`, v1.1 tag `prereg-smc-v1.1`, v1.2 tag `prereg-smc-v1.2`, v1.3 tag `prereg-smc-v1.3`, v1.4 tag `prereg-smc-v1.4`, v1.5 tag `prereg-smc-v1.5`, v1.6 tag `prereg-smc-v1.6`, v1.6.1 tag `prereg-smc-v1.6.1`, v1.7 tag `prereg-smc-v1.7`) |
+| 2026-10-21 | 8 | 2 | Đăng ký thử nghiệm SMC Sweep Confirmation v1 (Lọc Sweep Thanh khoản + Xác nhận Cấu trúc & FVG) trên lớp Development (2018-01-01 → 2025-06-30) | Mục 5 (đạt cả 5 điều kiện, với C5 điều chỉnh đa so sánh $p \le 0{,}025$ do $N_{\text{trials}} = 2$). Chi tiết đặc tả logic đóng băng xem tiểu mục 4, 4.1, 4.2, 4.3, 4.4, 4.5, 4.5.1 và 4.6 bên dưới. | **FAIL** (0/5 điều kiện đạt). C1: 747 lệnh (FAIL, ngưỡng ≥ 800). C2: -0,0171R/lệnh (FAIL, ngưỡng ≥ +0,05R). C3: PF = 0,9526 (FAIL, ngưỡng ≥ 1,10). C4: 3/8 năm dương (FAIL, ngưỡng ≥ 5/8). C5: p = 0,4496 (FAIL, ngưỡng ≤ 0,025). Chạy P&L chính thức duy nhất ngày 23/10/2026 tại commit `b72ac84` (tag `prereg-smc-v1.7`). Chi tiết mục 4.7. $N_{\text{trials}}$ tăng lên 3 cho bản thiết kế tiếp theo. |
 
 > **Ghi nhận trung thực lịch sử Git về STT 6 & STT 7:**  
 > Quy tắc STT 6 được viết trước lần chạy ngày 16/10/2026, nhưng được commit vào git ngày 21/10/2026 (commit `789654c` cho STT 6 rồi `3340cde` cho STT 7 cùng ngày 21/10 do tách/tái cấu trúc lịch sử sau khi kết quả đã có; kiểm tra bằng `git log --format='%h %ad %s' --date=iso`). Do đó, thứ tự commit trong lịch sử git không còn độc lập chứng minh STT 6 có trước lần chạy. Kết luận baseline không đổi (vẫn FAIL trên cả v1 và v2, $N_{\text{trials}} = 1$ không tăng, không gây hại). Đối với mọi đăng ký chiến lược SMC tiếp theo, bắt buộc phải commit và gắn tag git trước khi chạy bất kỳ tính toán P&L nào.
@@ -598,3 +598,143 @@ Nhằm bảo toàn tính bất biến tuyệt đối của các tag đã công b
 
 5. **Khóa Đóng Băng Code v1.7:**
    - Toàn bộ mã nguồn, dữ liệu cấu hình, bộ kiểm thử và tài liệu kiểm toán được chính thức đóng băng tại tag **`prereg-smc-v1.7`**.
+
+---
+
+### 4.7. Báo Cáo Kết Quả Đánh Giá P&L Chính Thức STT 8: SMC Sweep Confirmation v1 (Chạy Duy Nhất Ngày 23/10/2026)
+
+Theo đúng quy tắc thực thi một lần duy nhất (Single Execution Rule) đã đăng ký tại Mục 4.4 và chốt chặn khóa cứng Git tại Mục 4.6, toàn bộ quá trình chạy P&L chính thức trên lớp Development (`2018-01-01` đến `2025-06-30`) cho chiến lược **SMC Sweep Confirmation v1 (STT 8)** đã hoàn tất vào lúc 04:50:03 ngày 23/10/2026. Toàn bộ báo cáo kiểm toán được ghi nhận như sau:
+
+#### A. Định danh phiên chạy & Tính toàn vẹn Git
+- **Thời điểm thực thi:** 2026-10-23 04:47:24 đến 04:50:03 (UTC+7).
+- **Mã phiên chạy (Run ID):** `20261023_044724`.
+- **Git Commit Hash:** `b72ac84a8b6ec512858ccb6da441d41a7a1c4cd2` (HEAD).
+- **Git Tag tại HEAD:** `prereg-smc-v1.7` (khớp chuẩn 100% với phiên bản đã đóng băng).
+- **Trạng thái Working Tree:** SẠCH SẼ (Clean, 0 file uncommitted/untracked).
+- **Kiểm toán Chốt chặn:**
+  * Khớp 100% số lệnh theo năm vào: `[83, 93, 85, 107, 108, 112, 108, 51]`.
+  * Khớp 100% số lệnh theo năm thoát: `[83, 92, 85, 108, 108, 111, 109, 51]` (3 lệnh vắt năm).
+  * Đẳng thức nhánh cùng hướng mô phỏng C4(c) (`simulate_c4c_pairs`): ĐẠT 100% BIT-FOR-BIT (`max_diff < 1e-5`).
+- **Tệp lưu trữ:**
+  * Bảng lệnh chi tiết: `artifacts/smc_trades_development_20261023_044724.parquet` và `.csv` (kèm bản `latest`).
+  * Tóm tắt P&L: `artifacts/smc_pnl_summary_20261023_044724.json` (kèm bản `latest`).
+  * Tệp nhật ký: `logs/smc_pnl_run_20261023_044724.log` và master log `logs/smc_pnl_all_runs.log`.
+
+---
+
+#### B. Đối chiếu 5 Tiêu chí PASS trên Lớp Development (PROTOCOL Mục 5)
+
+| Tiêu chí | Ngưỡng yêu cầu | Kết quả thực tế | Đánh giá | Ghi chú kiểm toán |
+|---|---|---|---|---|
+| **Điều kiện 1: Cỡ mẫu ($N$)** | $\ge 800$ lệnh | **747 lệnh** | **FAIL** | Thiếu 53 lệnh so với ngưỡng tối thiểu (đã xác định từ trước P&L) |
+| **Điều kiện 2: Kỳ vọng ròng ($E$)** | $\ge +0,05$R / lệnh | **-0,0171R** | **FAIL** | Kỳ vọng âm sau chi phí (tổng P&L ròng: -12,7491R) |
+| **Điều kiện 3: Profit Factor ($PF$)** | $\ge 1,10$ | **0,9526** | **FAIL** | Tổng lỗ (|Tổng PnL âm| = 269,15R) vượt tổng lãi (256,40R) |
+| **Điều kiện 4: Tính ổn định** | $\ge 5 / 8$ năm dương | **3 / 8 năm dương** | **FAIL** | Chỉ dương 3 năm (2020, 2023, 2025H1), âm 5 năm (2018, 2019, 2021, 2022, 2024) |
+| **Điều kiện 5: Kiểm soát Monte Carlo** | $p \le 0,025$ ($N_{\text{trials}} = 2$) | **$p = 0,4496$** | **FAIL** | 449 / 1.000 mô phỏng ngẫu nhiên vượt lệnh thật; không hơn tung đồng xu |
+| **TỔNG KẾT ĐÁNH GIÁ** | **Đạt cả 5 điều kiện** | **0 / 5 điều kiện đạt** | **FAIL** | **CHÍNH THỨC FAIL TOÀN BỘ TRÊN LỚP DEVELOPMENT** |
+
+*Chỉ số phụ trợ:* Tỷ lệ thắng (Win Rate) đạt **45,38%** (339 thắng, 408 thua, 0 hòa). Max Drawdown đạt **38,7379 R** (Đỉnh vốn cao nhất Peak = +6,7469 R).
+
+---
+
+#### C. Bảng phân rã 8 năm lịch chi tiết (2018–2025)
+
+**1. Theo Năm Vào Lệnh (Chính thức theo C4):**
+
+| Năm | Số lệnh ($n$) | Kỳ vọng ($R$) | Profit Factor | Tỷ lệ thắng (%) | Tổng P&L ($R$) | Dương? |
+|---|---|---|---|---|---|---|
+| 2018 | 83 | -0,0298R | 0,9120 | 44,58% | -2,4728R | Không |
+| 2019 | 93 | -0,0757R | 0,7851 | 47,31% | -7,0374R | Không |
+| 2020 | 85 | +0,0568R | 1,1664 | 42,35% | +4,8288R | **Có** |
+| 2021 | 107 | -0,1340R | 0,6881 | 36,45% | -14,3357R | Không |
+| 2022 | 108 | -0,0598R | 0,8409 | 45,37% | -6,4580R | Không |
+| 2023 | 112 | +0,0555R | 1,1675 | 49,11% | +6,2139R | **Có** |
+| 2024 | 108 | -0,0127R | 0,9648 | 47,22% | -1,3666R | Không |
+| 2025 (H1) | 51 | +0,1545R | 1,4689 | 54,90% | +7,8787R | **Có** |
+| **Tổng cộng** | **747** | **-0,0171R** | **0,9526** | **45,38%** | **-12,7491R** | **3 / 8** |
+
+**2. Theo Năm Thoát Lệnh (Bảng tham chiếu minh bạch):**
+
+| Năm | Số lệnh ($n$) | Kỳ vọng ($R$) | Profit Factor | Tỷ lệ thắng (%) | Tổng P&L ($R$) | Dương? |
+|---|---|---|---|---|---|---|
+| 2018 | 83 | -0,0298R | 0,9120 | 44,58% | -2,4728R | Không |
+| 2019 | 92 | -0,0838R | 0,7645 | 46,74% | -7,7131R | Không |
+| 2020 | 85 | +0,0494R | 1,1447 | 42,35% | +4,1976R | **Có** |
+| 2021 | 108 | -0,1206R | 0,7165 | 37,04% | -13,0288R | Không |
+| 2022 | 108 | -0,0598R | 0,8409 | 45,37% | -6,4580R | Không |
+| 2023 | 111 | +0,0650R | 1,1999 | 49,55% | +7,2171R | **Có** |
+| 2024 | 109 | -0,0217R | 0,9405 | 46,79% | -2,3698R | Không |
+| 2025 (H1) | 51 | +0,1545R | 1,4689 | 54,90% | +7,8787R | **Có** |
+| **Tổng cộng** | **747** | **-0,0171R** | **0,9526** | **45,38%** | **-12,7491R** | **3 / 8** |
+
+---
+
+#### D. Cơ cấu Phân bố Lý do Thoát lệnh & Đóng góp P&L
+
+| Lý do thoát (`exit_reason`) | Số lượng lệnh | Tỷ lệ (%) | Tổng P&L ($R$) | Trung bình / lệnh ($R$) | Nhận định |
+|---|---|---|---|---|---|
+| **TIME_EXIT** (24 giờ) | 509 | 68,14% | +102,33R | +0,2010R | Chiếm đa số tuyệt đối; gồng lệnh 24h có lợi nhuận dương (+102,33R) nhưng không đủ bù chi phí & SL |
+| **SL** (chạm mức cắt lỗ) | 192 | 25,70% | -192,73R | -1,0038R | Cắt lỗ chuẩn xác sát mức -1.0R (chỉ lệch -0,0038R do trượt giá và điều chỉnh spread) |
+| **TP** (chạm Take Profit 2R) | 41 | 5,49% | +81,84R | +1,9961R | Tỷ lệ chạm cực kỳ thấp; thiết kế TP 2R gần như không bao giờ tới đích trong 24h |
+| **SL_GAP** (gap qua SL) | 4 | 0,54% | -4,87R | -1,2163R | Rơi gap qua SL nến M1, thoát ở Open nến kế; là lý do duy nhất khiến lỗ vượt -1.0R rõ rệt |
+| **DATA_END** (hết dữ liệu) | 1 | 0,13% | +0,67R | +0,6724R | Đóng vị thế tại nến cuối cùng của Development |
+
+---
+
+#### E. Phân tích Bản chất Chiến lược & Nguyên nhân Thất bại
+
+1. **Thiết kế TP 2R thất bại trong thực tế:**
+   - TP 2R chỉ chiếm vỏn vẹn **5,49%** tổng số lệnh (41 lệnh, tổng $+81,84$R). Trong khung H1 với quy tắc giữ tối đa 24 giờ, biến động giá của Vàng rất hiếm khi đi thẳng tới $2 R_{dist}$ (trung bình $R_{dist} \ge 0,5 \times ATR_{14} \approx 6 - 15$ USD).
+   - Do đó, lợi thế giả định của tỷ lệ Risk/Reward = 2 hoàn toàn không phát huy tác dụng. Phần lớn kết quả (68,14%) phụ thuộc vào việc đóng lệnh theo thời gian (`TIME_EXIT`, 509 lệnh, tổng $+102,33$R), nơi mức lãi bình quân đạt $+0,2010$R/lệnh, thấp hơn đáng kể so với ngưỡng cần thiết ($\approx +0,30$R/lệnh) để đưa tổng hệ thống đạt kỳ vọng $+0,05$R sau khi trừ các khoản thua lỗ của SL (192 lệnh SL âm $-192,73$R).
+
+2. **Tín hiệu không có Alpha thực chất — Chênh lệch BUY/SELL do Bias Xu Hướng Vàng:**
+   - Phân rã theo hướng giao dịch:
+     * Lệnh BUY ($n = 392$): Kỳ vọng **+0,0454R** (Tổng: $+17,78$R).
+     * Lệnh SELL ($n = 355$): Kỳ vọng **-0,0860R** (Tổng: $-30,53$R).
+   - Đối chiếu với mô phỏng ngẫu nhiên Monte Carlo:
+     * Chiến lược giả định "Luôn BUY" (Always BUY): Kỳ vọng **+0,0522R**.
+     * Chiến lược giả định "Luôn SELL" (Always SELL): Kỳ vọng **-0,0955R**.
+   - **Bản chất vấn đề:** Chênh lệch giữa lệnh BUY và SELL của SMC ($+0,0454$R vs $-0,0860$R) phản chiếu gần như chính xác độ lệch xu hướng tăng vĩ mô của giá Vàng trong giai đoạn 2018–2025. Bản thân chuỗi tín hiệu SMC (Sweep $\to$ ChOCH/BOS $\to$ FVG) không thể hiện được khả năng chọn hướng ưu việt hơn ngẫu nhiên. Đây chính là lý do giá trị kiểm soát Monte Carlo cho ra $p = 0,4496$ (449 lần mô phỏng ngẫu nhiên cho kết quả cao hơn lệnh thật).
+
+3. **Biến động không ổn định qua các năm:**
+   - Kết quả dao động mạnh từ $-0,134$R (năm 2021) đến $+0,154$R (nửa đầu 2025, mới 51 lệnh).
+   - Hệ số PF dao động từ 0,69 đến 1,47; chỉ 3 trong 8 năm có kỳ vọng dương, không thể hiện tính bền vững trước các chế độ thị trường (regimes) khác nhau.
+
+---
+
+#### F. Bốn Ghi Chú Trung Thực Về Kiểm Toán & Giới Hạn Mô Hình
+
+Nhằm bảo đảm tính minh bạch và trung thực tuyệt đối theo văn hóa nghiên cứu khoa học định lượng:
+
+1. **Giả định Swap = 0 (Chưa tính phí qua đêm):**
+   - Mô hình chi phí thực nghiệm hiện tại tính toán chi tiết spread theo từng năm ($\times 1,25$) và 5 points trượt giá mỗi lần khớp, nhưng **chưa tính phí swap qua đêm** (overnight financing).
+   - Vì có tới **68,14%** số lệnh được nắm giữ qua đêm (trung bình ~24 giờ), việc đưa swap thực tế vào sẽ làm giảm thêm lợi nhuận ròng, khiến kỳ vọng thực tế còn âm sâu hơn con số $-0,0171$R.
+
+2. **Phân bố lý do thoát đã được quan sát trước khi chạy P&L:**
+   - Trong quá trình kiểm toán nến M1, kiểm tra logic chốt chặn và duyệt mắt 45 lệnh mẫu ở các bước tiền P&L, số lượng phân bố lý do thoát lệnh (509 TIME_EXIT, 192 SL, 41 TP, 4 SL_GAP, 1 DATA_END) đã được ghi nhận trước khi lệnh in P&L chính thức được kích hoạt.
+
+3. **Lớp Robustness (2014–2017) đã từng bị quét tín hiệu trong kiểm tra bất biến tiền tố:**
+   - Trong quá trình kiểm tra tính bất biến tiền tố pipeline và phân tích phân phối giờ (`scripts/verify_real_prefix_invariance_and_hours.py`), do nạp chuỗi H1 đầy đủ `load_h1(start_date=None, end_date="2024-12-31")` kèm warm-up mà không lọc `time_utc >= start_date` trước khi gọi `generate_smc_signals`, dữ liệu giai đoạn Robustness (2014–2017) đã từng bị quét sinh tín hiệu (282 tín hiệu). Mặc dù tuyệt đối **KHÔNG có P&L nào được tính toán trên lớp Robustness**, dữ liệu lớp này không còn là dữ liệu tinh khôi 100% chưa từng bị chạm về mặt tín hiệu.
+
+4. **Làm rõ câu chữ Mục 4.6 (dòng 568) về kiểm toán thoát nến M1:**
+   - Tại dòng 568, văn bản ghi: *"Gọi hàm quét độc lập scan_position_exit_m1()... xác minh thứ tự ưu tiên vật lý (SL_GAP > TIME_EXIT > SL/TP > DATA_END)"*.
+   - *Làm rõ hai điểm thực tế:*
+     1. Script kiểm toán `plot_smc_trades.py` gọi lại chính hàm `scan_position_exit_m1()` được import từ module `src.backtest.smc.signals` (hàm đã sinh dữ liệu ban đầu) với các tham số truyền vào độc lập, chứ **không phải là một thuật toán quét viết lại hoàn toàn mới độc lập từ đầu** (independent re-implementation).
+     2. Chuỗi ghi thứ tự ưu tiên `(SL_GAP > TIME_EXIT > SL/TP > DATA_END)` tại dòng 568 chỉ là thứ tự các nhánh `if` bên trong vòng lặp nến của code, dễ gây hiểu nhầm rằng `TIME_EXIT` có độ ưu tiên cao hơn `SL/TP`. Trong thực tế khớp lệnh thị trường: trong suốt 24 giờ nắm giữ, `SL` và `TP` luôn được kiểm tra và có độ ưu tiên tuyệt đối trên từng nến M1; chỉ khi bước sang nến phút đạt mốc 24 giờ (`max_exit_time`), nếu giá mở cửa không bị nhảy gap qua SL (`SL_GAP`), vị thế mới thoát tại Open theo `TIME_EXIT` trước khi xét SL/TP nội nến của nến 24h đó.
+
+---
+
+#### G. Hệ Quả & Quyết Định Cho Giai Đoạn Tiếp Theo
+
+1. **Bảo toàn tuyệt đối lớp Robustness và Holdout:**
+   - Vì lớp Development đã **FAIL rõ rệt toàn bộ 5/5 điều kiện**, theo đúng nguyên tắc bảo vệ dữ liệu ngoại mẫu của PROTOCOL Mục 5, **tuyệt đối KHÔNG mở, KHÔNG nạp và KHÔNG chạy P&L trên lớp Robustness cũng như Holdout**.
+2. **Quy tắc Đa so sánh & Số thử nghiệm tích lũy:**
+   - Toàn bộ kết quả P&L của STT 8 là **phân tích mô tả thuần túy (purely descriptive analysis)**, tuyệt đối không được sử dụng để tinh chỉnh tham số (parameter tuning).
+   - Thử nghiệm STT 8 chính thức kết thúc và được tính là một lần thử nghiệm thực tế. Số thử nghiệm tích lũy tăng lên:
+     $$N_{\text{trials}} = 3$$
+   - Ngưỡng kiểm soát sai số FWER cho chiến lược tiếp theo (STT 9) sẽ được thắt chặt thành:
+     $$p_{\text{threshold}} = \frac{0,05}{3} \approx 0,0167$$
+3. **Đánh giá hai Baseline (Á Breakout & SMC Sweep H1):**
+   - Cả hai cách tiếp cận cơ bản trên khung H1 (Breakout vùng Á và SMC Sweep H1) đều thất bại trong việc tạo ra edge dương sau chi phí thực tế.
+   - Kết quả này cung cấp thông tin khoa học quan trọng: các quy tắc cấu trúc H1 đơn giản trên Vàng chưa đủ để khai thác lợi thế định lượng. Cần tái đánh giá căn bản các giả thuyết thị trường trước khi thiết kế thử nghiệm STT 9.
+
