@@ -671,29 +671,36 @@ Theo đúng quy tắc thực thi một lần duy nhất (Single Execution Rule) 
 
 #### D. Cơ cấu Phân bố Lý do Thoát lệnh & Đóng góp P&L
 
-| Lý do thoát (`exit_reason`) | Số lượng lệnh | Tỷ lệ (%) | Tổng P&L ($R$) | Trung bình / lệnh ($R$) | Nhận định |
-|---|---|---|---|---|---|
-| **TIME_EXIT** (24 giờ) | 509 | 68,14% | +102,33R | +0,2010R | Chiếm đa số tuyệt đối; gồng lệnh 24h có lợi nhuận dương (+102,33R) nhưng không đủ bù chi phí & SL |
-| **SL** (chạm mức cắt lỗ) | 192 | 25,70% | -192,73R | -1,0038R | Cắt lỗ chuẩn xác sát mức -1.0R (chỉ lệch -0,0038R do trượt giá và điều chỉnh spread) |
-| **TP** (chạm Take Profit 2R) | 41 | 5,49% | +81,84R | +1,9961R | Tỷ lệ chạm cực kỳ thấp; thiết kế TP 2R gần như không bao giờ tới đích trong 24h |
-| **SL_GAP** (gap qua SL) | 4 | 0,54% | -4,87R | -1,2163R | Rơi gap qua SL nến M1, thoát ở Open nến kế; là lý do duy nhất khiến lỗ vượt -1.0R rõ rệt |
-| **DATA_END** (hết dữ liệu) | 1 | 0,13% | +0,67R | +0,6724R | Đóng vị thế tại nến cuối cùng của Development |
+| Lý do thoát (`exit_reason`) | Số lệnh ($n$) | Tỷ lệ (%) | Số thắng | Số thua | Win Rate (%) | Tổng P&L ($R$) | Kỳ vọng ($R$/lệnh) | Profit Factor | Nhận định |
+|---|---|---|---|---|---|---|---|---|---|
+| **TIME_EXIT** (24 giờ) | 509 | 68,14% | 297 | 212 | 58,35% | +102,3304R | +0,2010R | 2,4300 | Chiếm đa số tuyệt đối; giữ tối đa 24h lãi tổng (+102,33R) nhưng không bù nổi SL |
+| **SL** (chạm mức cắt lỗ) | 192 | 25,70% | 0 | 192 | 0,00% | -192,7280R | -1,0038R | 0,0000 | Cắt lỗ chuẩn xác sát -1.0R (lệch -0,0038R do trượt giá và spread) |
+| **TP** (chạm Take Profit 2R) | 41 | 5,49% | 41 | 0 | 100,00% | +81,8411R | +1,9961R | N/A (không lỗ) | Chỉ 41 lệnh chạm TP 2R; gần như không phát huy được mục tiêu 2R trong 24h |
+| **SL_GAP** (gap qua SL) | 4 | 0,54% | 0 | 4 | 0,00% | -4,8650R | -1,2163R | 0,0000 | Rơi gap qua SL nến M1, thoát tại Open nến kế; lỗ trung bình -1,2163R |
+| **DATA_END** (hết dữ liệu) | 1 | 0,13% | 1 | 0 | 100,00% | +0,6724R | +0,6724R | N/A (không lỗ) | Đóng vị thế tại nến cuối cùng Development (2025-06-30 23:59 UTC, lệnh BUY #746) |
+| **Tổng cộng** | **747** | **100,00%** | **339** | **408** | **45,38%** | **-12,7491R** | **-0,0171R** | **0,9526** | **Toàn bộ 747 lệnh trên Development** |
 
 ---
 
 #### E. Phân tích Bản chất Chiến lược & Nguyên nhân Thất bại
 
 1. **Thiết kế TP 2R thất bại trong thực tế:**
-   - TP 2R chỉ chiếm vỏn vẹn **5,49%** tổng số lệnh (41 lệnh, tổng $+81,84$R). Trong khung H1 với quy tắc giữ tối đa 24 giờ, biến động giá của Vàng rất hiếm khi đi thẳng tới $2 R_{dist}$ (trung bình $R_{dist} \ge 0,5 \times ATR_{14} \approx 6 - 15$ USD).
-   - Do đó, lợi thế giả định của tỷ lệ Risk/Reward = 2 hoàn toàn không phát huy tác dụng. Phần lớn kết quả (68,14%) phụ thuộc vào việc đóng lệnh theo thời gian (`TIME_EXIT`, 509 lệnh, tổng $+102,33$R), nơi mức lãi bình quân đạt $+0,2010$R/lệnh, thấp hơn đáng kể so với ngưỡng cần thiết ($\approx +0,30$R/lệnh) để đưa tổng hệ thống đạt kỳ vọng $+0,05$R sau khi trừ các khoản thua lỗ của SL (192 lệnh SL âm $-192,73$R).
+   - TP 2R chỉ chiếm vỏn vẹn **5,49%** tổng số lệnh (41 lệnh, tổng $+81,8411$R). Trong khung H1 với quy tắc giữ tối đa 24 giờ, biến động giá của Vàng rất hiếm khi đi thẳng tới $2 R_{dist}$ (trung bình $R_{dist} \ge 0,5 \times ATR_{14} \approx 6 - 15$ USD).
+   - Do đó, lợi thế giả định của tỷ lệ Risk/Reward = 2 hoàn toàn không phát huy tác dụng. Phần lớn kết quả (68,14%) phụ thuộc vào việc đóng lệnh theo thời gian (`TIME_EXIT`, 509 lệnh, tổng $+102,3304$R), nơi mức lãi bình quân đạt $+0,2010$R/lệnh, thấp hơn đáng kể so với ngưỡng cần thiết ($\approx +0,30$R/lệnh) để đưa tổng hệ thống đạt kỳ vọng $+0,05$R sau khi trừ các khoản thua lỗ của SL (192 lệnh SL âm $-192,7280$R và 4 lệnh SL_GAP âm $-4,8650$R). Lệnh `DATA_END` duy nhất (#746, BUY vào lúc 2025-06-30 04:00 UTC) bị đóng tại ranh giới kết thúc lớp Development (2025-06-30 23:59 UTC) ghi nhận lãi $+0,6724$R.
 
 2. **Tín hiệu không có Alpha thực chất — Chênh lệch BUY/SELL do Bias Xu Hướng Vàng:**
-   - Phân rã theo hướng giao dịch:
-     * Lệnh BUY ($n = 392$): Kỳ vọng **+0,0454R** (Tổng: $+17,78$R).
-     * Lệnh SELL ($n = 355$): Kỳ vọng **-0,0860R** (Tổng: $-30,53$R).
-   - Đối chiếu với mô phỏng ngẫu nhiên Monte Carlo:
-     * Chiến lược giả định "Luôn BUY" (Always BUY): Kỳ vọng **+0,0522R**.
-     * Chiến lược giả định "Luôn SELL" (Always SELL): Kỳ vọng **-0,0955R**.
+   - **Bảng phân rã chi tiết theo hướng giao dịch:**
+
+| Hướng giao dịch | Số lệnh ($n$) | Tỷ lệ (%) | Số thắng | Số thua | Win Rate (%) | Tổng P&L ($R$) | Kỳ vọng ($R$/lệnh) | Tổng lãi ($R$) | Tổng lỗ ($R$) | Profit Factor |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **BUY** | 392 | 52,48% | 188 | 204 | 47,96% | +17,7775R | +0,0454R | +148,0718R | -130,2944R | 1,1364 |
+| **SELL** | 355 | 47,52% | 151 | 204 | 42,54% | -30,5266R | -0,0860R | +108,3310R | -138,8576R | 0,7802 |
+| **Tổng cộng** | **747** | **100,00%** | **339** | **408** | **45,38%** | **-12,7491R** | **-0,0171R** | **+256,4029R** | **-269,1520R** | **0,9526** |
+
+   - **Đối chiếu với mô phỏng ngẫu nhiên Monte Carlo:**
+     * Chiến lược giả định "Luôn BUY" (Always BUY Expectancy): Kỳ vọng **+0,0522R** (Tổng lãi $+148,07$R, PF = 1,1364).
+     * Chiến lược giả định "Luôn SELL" (Always SELL Expectancy): Kỳ vọng **-0,0955R** (Tổng lỗ $-138,86$R, PF = 0,7802).
+     * Phân phối ngẫu nhiên (Sim Mean): Kỳ vọng **-0,0208R** (Std: $0,0298$).
    - **Bản chất vấn đề:** Chênh lệch giữa lệnh BUY và SELL của SMC ($+0,0454$R vs $-0,0860$R) phản chiếu gần như chính xác độ lệch xu hướng tăng vĩ mô của giá Vàng trong giai đoạn 2018–2025. Bản thân chuỗi tín hiệu SMC (Sweep $\to$ ChOCH/BOS $\to$ FVG) không thể hiện được khả năng chọn hướng ưu việt hơn ngẫu nhiên. Đây chính là lý do giá trị kiểm soát Monte Carlo cho ra $p = 0,4496$ (449 lần mô phỏng ngẫu nhiên cho kết quả cao hơn lệnh thật).
 
 3. **Biến động không ổn định qua các năm:**
