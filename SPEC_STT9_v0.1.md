@@ -1,6 +1,6 @@
 # SPEC_STT9_v0.1 — SMC Top-Down: Sweep M15 + Limit tại CE FVG M5
 
-**Trạng thái:** ĐÃ ĐÓNG BĂNG (Git tag: `stt9-v0.1-frozen`). Sau khi tag, không sửa tại chỗ: mọi thay đổi đi kèm tag mới.
+**Trạng thái:** ĐÃ ĐÓNG BĂNG (Git tag gốc: `stt9-v0.1-frozen`; Bản bổ sung làm rõ trước khi code: `stt9-v0.1.1`). Sau khi tag, không sửa tại chỗ: mọi thay đổi đi kèm tag mới.
 
 ## 0. Phạm vi và thống kê
 
@@ -153,4 +153,8 @@ Mỗi thành phần (dựng H4/M15/M5, bias H4, pool/sweep M15, FVG M5, setup M5
 - `swap = 0` (lạc quan). Dữ liệu Bid, Ask suy ra từ `spread_year` (trung vị theo năm).
 - Spread trung vị theo năm không phản ánh spread giãn lúc tin tức hoặc sát giờ nghỉ.
 - Không tách được đóng góp từng thành phần so với STT 8 (mục 0).
+- **Điều kiện FVG M5 lỏng hơn C9.2 của STT 8:** Điều kiện `fvg.time_available > t_close(s)` chỉ yêu cầu nến thứ ba ($i$) của FVG M5 đóng cửa sau khi nến sweep M15 `s` đóng cửa. Vì nến M15 bằng 3 nến M5, khi FVG M5 hoàn tất ở nến M5 đầu tiên hoặc thứ hai ngay sau `t_close(s)`, nến thứ nhất ($i-2$) và/hoặc nến thứ hai ($i-1$, nến xung lực) của FVG M5 có thể nằm bên trong thời gian của chính nến M15 `s`.
+- **CE có thể xa giá hiện tại và `CE_REACHED` được tính sau `N_placed`:** Vì FVG M5 có hạn tuổi 288 nến M5 (24 giờ), mức CE của FVG được chọn có thể nằm cách xa giá đóng cửa hiện tại của `c5` (dẫn đến lệnh chờ hết hạn `EXPIRED_LIMIT`), hoặc ngược lại giá tại `t_close(c5)` đã vượt qua mức CE theo chiều khớp. Trong phễu thống kê, tín hiệu vượt qua bước `INVALID_RDIST` được tính vào `N_placed`, sau đó nếu vi phạm điều kiện giá tại `t_close(c5)` thì chuyển ngay sang trạng thái kết thúc `CE_REACHED` (tách biệt với các lệnh chờ thực sự trên sổ lệnh).
+- **Lý chứng không áp sàn `0,5 × ATR(H1)` cho `R_dist`:** Trong `SMC_SPEC.md` §7.2 (thiết kế cho khung H1), sàn `0,5 × ATR(H1, 14)` được đặt cho lệnh vào Market trên nến H1 với SL đặt qua cụm nến H1. Sang STT 9, tín hiệu vào lệnh bằng Limit tại điểm hồi quy 50% (`CE`) của FVG M5 và cấu trúc xác nhận trên M5 nhằm mục đích cốt lõi là thu hẹp khoảng cách dừng lỗ $R_{\text{dist}}$ để mục tiêu $2R$ khả thi trong phiên. Việc áp sàn `0,5 × ATR(H1)` của khung H1 lên khung M5 sẽ mâu thuẫn trực tiếp với thiết kế thu hẹp $R_{\text{dist}}$ tại M5. Do đó, STT 9 giữ nguyên sàn chi phí tuyệt đối $R_{\text{dist}} \ge 12{,}5 \times \text{friction\_year}(t_{\text{signal}})$ (bảo đảm chi phí ma sát $\le 0{,}08R$ đúng chuẩn `SMC_SPEC.md` §7.2) và không áp sàn `0,5 × ATR(H1)`.
+
 
