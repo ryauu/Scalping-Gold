@@ -202,6 +202,34 @@ class TestResampleM1(unittest.TestCase):
         # Thứ Tư giữa tuần 12/06/2024 12:00 UTC -> spans_weekend = False
         self.assertFalse(is_weekend_span(pd.Timestamp("2024-06-12 12:00:00"), pd.Timestamp("2024-06-12 16:00:00")))
 
+        # Ca tính tay M5 qua ranh giới cuối tuần mùa hè (2024-06-14 Thứ Sáu -> 2024-06-16/17 Chủ Nhật/Thứ Hai):
+        # Thứ Sáu: 20:50 UTC (16:50 EDT -> đóng 16:55 EDT) và 20:55 UTC (16:55 EDT -> đóng 17:00 EDT)
+        # Chủ Nhật: 22:00 UTC (18:00 EDT) đến 03:55 UTC Thứ Hai (23:55 EDT) = 6 giờ = 72 nến M5
+        # Thứ Hai: 04:00 UTC (00:00 EDT -> đóng 00:05 EDT)
+        fri_m1 = pd.date_range("2024-06-14 20:50:00", "2024-06-14 20:59:00", freq="1min")
+        sun_mon_m1 = pd.date_range("2024-06-16 22:00:00", "2024-06-17 04:04:00", freq="1min")
+        all_m1 = fri_m1.append(sun_mon_m1)
+        df_wk = pd.DataFrame({
+            "time_utc": all_m1,
+            "open": 2300.0, "high": 2305.0, "low": 2295.0, "close": 2302.0,
+            "tick_volume": 10, "spread": 20,
+        })
+        m5_wk = resample_m1(df_wk, "M5")
+        self.assertEqual(len(m5_wk), 2 + 72 + 1)
+        # 2 nến Thứ Sáu (20:50, 20:55 UTC): đóng đúng hoặc trước 17:00 NY -> False
+        self.assertEqual(list(m5_wk.iloc[:2]["time_utc"]), [
+            pd.Timestamp("2024-06-14 20:50:00"),
+            pd.Timestamp("2024-06-14 20:55:00"),
+        ])
+        self.assertTrue((~m5_wk.iloc[:2]["spans_weekend"]).all())
+        # 72 nến phiên Chủ Nhật NY (2024-06-16 22:00 UTC .. 2024-06-17 03:55 UTC): toàn bộ True
+        self.assertEqual(m5_wk.iloc[2]["time_utc"], pd.Timestamp("2024-06-16 22:00:00"))
+        self.assertEqual(m5_wk.iloc[73]["time_utc"], pd.Timestamp("2024-06-17 03:55:00"))
+        self.assertTrue(m5_wk.iloc[2:74]["spans_weekend"].all())
+        # Nến Thứ Hai NY đầu tiên (2024-06-17 04:00 UTC = 00:00 EDT): False
+        self.assertEqual(m5_wk.iloc[74]["time_utc"], pd.Timestamp("2024-06-17 04:00:00"))
+        self.assertFalse(m5_wk.iloc[74]["spans_weekend"])
+
     def test_06_sparse_candles_2014_2015_case(self):
         """6. Xử lý chính xác ca nến thưa 2014–2015 (giờ nghỉ 17:15 NY của broker cũ)."""
         db_path = REPO_ROOT / "data" / "meta.duckdb"
@@ -294,6 +322,183 @@ class TestResampleM1(unittest.TestCase):
         self.assertEqual(len(res_m5), 2)
         self.assertEqual(res_m5.iloc[0]["nominal_m1"], 5)
         self.assertEqual(res_m5.iloc[0]["n_m1"], 5)
+
+    def test_09_spans_gap_fvg_level_definition(self):
+        """9. Kiểm tra cờ spans_gap theo định nghĩa mức FVG của SMC_SPEC (3 nến liên tiếp [i-2, i-1, i])."""
+        # Tạo 4 nến M5: 08:00, 08:05, rồi nhảy gap qua 08:10 đến 08:15 và 08:20, 08:25
+        t_block1 = pd.date_range("2024-01-15 08:00:00", "2024-01-15 08:09:00", freq="1min")
+        t_block2 = pd.date_range("2024-01-15 08:15:00", "2024-01-15 08:29:00", freq="1min")
+        times = t_block1.append(t_block2)
+        df_gap = pd.DataFrame({
+            "time_utc": times,
+            "open": 2000.0, "high": 2005.0, "low": 1995.0, "close": 2002.0,
+            "tick_volume": 10, "spread": 20,
+        })
+        m5 = resample_m1(df_gap, "M5")
+        # Các nến M5 sinh ra:
+        # i=0: 08:00 -> spans_gap = False (mặc định 2 nến đầu)
+        # i=1: 08:05 -> spans_gap = False (mặc định 2 nến đầu)
+        # i=2: 08:15 -> dt1 = 08:05 - 08:00 = 5m, dt2 = 08:15 - 08:05 = 10m (> 5m) -> True
+        # i=3: 08:20 -> dt1 = 08:15 - 08:05 = 10m (> 5m), dt2 = 08:20 - 08:15 = 5m -> True
+        # i=4: 08:25 -> dt1 = 08:20 - 08:15 = 5m, dt2 = 08:25 - 08:20 = 5m -> False
+        self.assertEqual(len(m5), 5)
+        self.assertEqual(list(m5["spans_gap"]), [False, False, True, True, False])
+        # Tách biệt với spans_break / spans_weekend (lúc 08:xx UTC không phải giờ nghỉ NY hay cuối tuần)
+        self.assertTrue((~m5["spans_break"]).all())
+        self.assertTrue((~m5["spans_weekend"]).all())
+
+    def test_10_h1_reconstruction_full_development_exact(self):
+        """10. Đối chiếu H1 dựng lại từ M1 khớp 100% với h1_utc trên TOÀN BỘ lớp Development (2018-01 -> 2025-06)."""
+        db_path = REPO_ROOT / "data" / "meta.duckdb"
+        if not db_path.exists():
+            self.skipTest("Không tìm thấy data/meta.duckdb.")
+
+        start_date = "2018-01-01 00:00:00"
+        end_date = "2025-06-30 23:59:59"
+
+        with duckdb.connect(str(db_path), read_only=True) as con:
+            m1_df = con.execute("""
+                SELECT time_utc, open, high, low, close, tick_volume, spread
+                FROM m1_utc
+                WHERE time_utc >= ? AND time_utc <= ?
+                ORDER BY time_utc
+            """, [pd.to_datetime(start_date), pd.to_datetime(end_date)]).df()
+
+            h1_official = con.execute("""
+                SELECT time_utc, open, high, low, close, tick_volume, spread, n_m1
+                FROM h1_utc
+                WHERE time_utc >= ? AND time_utc <= ?
+                ORDER BY time_utc
+            """, [pd.to_datetime(start_date), pd.to_datetime(end_date)]).df()
+
+        h1_reconstructed = resample_m1(m1_df, "H1")
+        self.assertEqual(len(h1_reconstructed), len(h1_official))
+
+        h1_official["time_utc"] = pd.to_datetime(h1_official["time_utc"])
+        self.assertTrue((h1_reconstructed["time_utc"].values == h1_official["time_utc"].values).all())
+
+        for col in ["open", "high", "low", "close", "tick_volume", "spread", "n_m1"]:
+            diff = (h1_reconstructed[col] - h1_official[col]).abs().max()
+            self.assertAlmostEqual(
+                diff, 0.0, places=5,
+                msg=f"Toàn bộ Development: Cột {col} lệch {diff} so với h1_utc!"
+            )
+
+    def test_11_dst_transition_weeks_grid_alignment(self):
+        """11. Kiểm tra căn chỉnh lưới H4, M15, M5 với H1 quanh các tuần chuyển DST (Tháng 3 & Tháng 10-11)."""
+        db_path = REPO_ROOT / "data" / "meta.duckdb"
+        if not db_path.exists():
+            self.skipTest("Không tìm thấy data/meta.duckdb.")
+
+        # Kiểm tra 3 giai đoạn chuyển DST trong năm 2024:
+        # 1. US Spring Forward (10/03/2024) -> EU Spring Forward (31/03/2024)
+        # 2. EU Fall Back (27/10/2024) -> US Fall Back (03/11/2024)
+        windows = [
+            ("2024-03-08 00:00:00", "2024-04-03 23:59:59"),
+            ("2024-10-25 00:00:00", "2024-11-06 23:59:59"),
+        ]
+
+        with duckdb.connect(str(db_path), read_only=True) as con:
+            for w_start, w_end in windows:
+                m1_df = con.execute("""
+                    SELECT time_utc, open, high, low, close, tick_volume, spread
+                    FROM m1_utc
+                    WHERE time_utc >= ? AND time_utc <= ?
+                    ORDER BY time_utc
+                """, [pd.to_datetime(w_start), pd.to_datetime(w_end)]).df()
+
+                h1_df = resample_m1(m1_df, "H1")
+                h4_df = resample_m1(m1_df, "H4")
+                m15_df = resample_m1(m1_df, "M15")
+                m5_df = resample_m1(m1_df, "M5")
+
+                # A. Mọi nến H4 có giờ mở thuộc {0, 4, 8, 12, 16, 20}
+                self.assertTrue(set(h4_df["time_utc"].dt.hour).issubset({0, 4, 8, 12, 16, 20}))
+
+                # B. Tổng n_m1 của M5, M15, H1, H4 phải bằng đúng len(m1_df)
+                self.assertEqual(m5_df["n_m1"].sum(), len(m1_df))
+                self.assertEqual(m15_df["n_m1"].sum(), len(m1_df))
+                self.assertEqual(h1_df["n_m1"].sum(), len(m1_df))
+                self.assertEqual(h4_df["n_m1"].sum(), len(m1_df))
+
+                # C. Tổng hợp từ M5 lên M15, M15 lên H1, H1 lên H4 khớp 100% OHLC và n_m1
+                for parent_df, child_df, rule in [
+                    (m15_df, m5_df, "15min"),
+                    (h1_df, m15_df, "1h"),
+                    (h4_df, h1_df, "4h"),
+                ]:
+                    re_agg = (
+                        child_df.set_index("time_utc")
+                        .resample(rule, label="left", closed="left", origin="start_day")
+                        .agg({
+                            "open": "first",
+                            "high": "max",
+                            "low": "min",
+                            "close": "last",
+                            "n_m1": "sum",
+                        })
+                    )
+                    re_agg = re_agg[re_agg["n_m1"] > 0].reset_index()
+                    self.assertEqual(len(re_agg), len(parent_df))
+                    self.assertTrue((re_agg["time_utc"].values == parent_df["time_utc"].values).all())
+                    for col in ["open", "high", "low", "close", "n_m1"]:
+                        max_d = (re_agg[col] - parent_df[col]).abs().max()
+                        self.assertAlmostEqual(max_d, 0.0, places=5)
+
+        # Kiểm tra cụ thể giờ nghỉ bảo trì NY dịch chuyển đúng theo US DST:
+        # Trước 10/03/2024 (EST, UTC-5): giờ nghỉ là 22:00-23:00 UTC (không có nến H1 22:00)
+        # Sau 10/03/2024 (EDT, UTC-4): giờ nghỉ là 21:00-22:00 UTC (không có nến H1 21:00)
+        with duckdb.connect(str(db_path), read_only=True) as con:
+            m1_est = con.execute(
+                "SELECT * FROM m1_utc WHERE time_utc >= '2024-03-06' AND time_utc < '2024-03-07' ORDER BY time_utc"
+            ).df()
+            m1_edt = con.execute(
+                "SELECT * FROM m1_utc WHERE time_utc >= '2024-03-13' AND time_utc < '2024-03-14' ORDER BY time_utc"
+            ).df()
+
+        h1_est = resample_m1(m1_est, "H1")
+        h1_edt = resample_m1(m1_edt, "H1")
+        self.assertNotIn(22, h1_est["time_utc"].dt.hour.values)
+        self.assertIn(21, h1_est["time_utc"].dt.hour.values)
+        self.assertNotIn(21, h1_edt["time_utc"].dt.hour.values)
+        self.assertIn(22, h1_edt["time_utc"].dt.hour.values)
+
+    def test_12_drop_sparse_no_fake_spans_gap_and_tz_aware(self):
+        """12. Chứng minh drop_sparse=True không tạo spans_gap giả và tz-aware UTC xử lý chuẩn datetime64[ns]."""
+        # Tạo 5 nến M5 liên tiếp: 08:00, 08:05, 08:10 (chỉ 2 nến M1 -> is_sparse=True), 08:15, 08:20
+        t0 = pd.date_range("2024-01-15 08:00:00", "2024-01-15 08:09:00", freq="1min")
+        t1 = pd.date_range("2024-01-15 08:10:00", periods=2, freq="1min")  # nến 08:10 thưa (2/5 = 0.4 < 0.8)
+        t2 = pd.date_range("2024-01-15 08:15:00", "2024-01-15 08:24:00", freq="1min")
+        times = t0.append(t1).append(t2)
+
+        df_in = pd.DataFrame({
+            "time_utc": times,
+            "open": 2000.0, "high": 2005.0, "low": 1995.0, "close": 2002.0,
+            "tick_volume": 10, "spread": 20,
+        })
+
+        m5_keep = resample_m1(df_in, "M5", drop_sparse=False)
+        self.assertEqual(len(m5_keep), 5)
+        self.assertEqual(list(m5_keep["is_sparse"]), [False, False, True, False, False])
+        self.assertTrue((~m5_keep["spans_gap"]).all())
+
+        # Khi drop_sparse=True, nến 08:10 bị loại nhưng spans_gap phải được tính TRƯỚC khi drop
+        m5_drop = resample_m1(df_in, "M5", drop_sparse=True)
+        self.assertEqual(len(m5_drop), 4)
+        self.assertEqual(list(m5_drop["time_utc"]), [
+            pd.Timestamp("2024-01-15 08:00:00"),
+            pd.Timestamp("2024-01-15 08:05:00"),
+            pd.Timestamp("2024-01-15 08:15:00"),
+            pd.Timestamp("2024-01-15 08:20:00"),
+        ])
+        self.assertTrue((~m5_drop["spans_gap"]).all(), "drop_sparse=True không được tạo spans_gap giả ở 08:15/08:20!")
+
+        # Kiểm tra đầu vào time_utc tz-aware UTC không lỗi dtype object và cho cùng kết quả spans_gap
+        df_tz = df_in.copy()
+        df_tz["time_utc"] = pd.to_datetime(df_tz["time_utc"]).dt.tz_localize("UTC")
+        m5_tz = resample_m1(df_tz, "M5", drop_sparse=True)
+        self.assertEqual(list(m5_tz["spans_gap"]), list(m5_drop["spans_gap"]))
+        self.assertEqual(list(m5_tz["is_sparse"]), list(m5_drop["is_sparse"]))
 
 
 if __name__ == "__main__":

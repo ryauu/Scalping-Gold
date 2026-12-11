@@ -15,8 +15,10 @@ Nguyên tắc:
    - n_m1: Số nến M1 thực tế.
    - nominal_m1: Số nến M1 danh định (5 cho M5, 15 cho M15, 60 cho H1, 240 cho H4).
    - is_sparse: True nếu n_m1 / nominal_m1 < min_fill_ratio (mặc định 0.80).
-   - spans_break: True nếu nến giao thoa giờ nghỉ hàng ngày 17:00–18:00 New York.
-   - spans_weekend: True nếu nến vắt qua hoặc tiếp giáp ranh giới cuối tuần (Thứ Sáu đóng -> Chủ Nhật mở).
+   - spans_break: True nếu nến giao thoa giờ nghỉ hàng ngày 17:00–18:00 New York (cờ mức nến).
+   - spans_weekend: True nếu nến mở vào Thứ Sáu NY và đóng sau 17:00 NY, hoặc mở vào Thứ Bảy/Chủ Nhật theo giờ New York (gồm toàn bộ phiên mở cửa Chủ Nhật 18:00–24:00 NY).
+   - spans_gap: True nếu bộ 3 nến liên tiếp [i-2, i-1, i] có khoảng cách thời gian > bar_duration
+                (định nghĩa mức FVG theo SMC_SPEC §4.1: dt1 > duration hoặc dt2 > duration; 2 hàng đầu là False).
 """
 
 from __future__ import annotations
@@ -171,8 +173,9 @@ def resample_m1(
         - nominal_m1: Số nến M1 danh định.
         - fill_ratio: Tỷ lệ lấp đầy (n_m1 / nominal_m1).
         - is_sparse: Cờ nến thưa.
-        - spans_break: Cờ nến giao thoa giờ nghỉ 17:00-18:00 New York.
-        - spans_weekend: Cờ nến vắt qua ranh giới cuối tuần.
+        - spans_break: Cờ nến giao thoa giờ nghỉ 17:00-18:00 New York (mức nến).
+        - spans_weekend: True nếu nến mở vào Thứ Sáu NY và đóng sau 17:00 NY, hoặc mở vào Thứ Bảy/Chủ Nhật theo giờ New York (gồm toàn bộ phiên mở cửa Chủ Nhật 18:00–24:00 NY).
+        - spans_gap: Cờ bộ 3 nến [i-2, i-1, i] vắt qua khoảng trống thời gian > duration (mức FVG theo SMC_SPEC).
     """
     tf = normalize_timeframe(timeframe)
     cfg = TIMEFRAME_CONFIG[tf]
@@ -193,7 +196,7 @@ def resample_m1(
         empty_cols = [
             "time_utc", "time_available", "open", "high", "low", "close",
             "tick_volume", "spread", "n_m1", "nominal_m1", "fill_ratio",
-            "is_sparse", "spans_break", "spans_weekend"
+            "is_sparse", "spans_break", "spans_weekend", "spans_gap"
         ]
         return pd.DataFrame(columns=empty_cols)
 
@@ -266,12 +269,34 @@ def resample_m1(
     resampled.reset_index(inplace=True)
     resampled.rename(columns={"index": "time_utc"}, inplace=True)
 
-    # 6. Lọc look-ahead nếu as_of được cung cấp
+    # 6. Tính cờ spans_gap TRƯỚC khi lọc as_of và drop_sparse theo định nghĩa mức FVG của SMC_SPEC §4.1:
+    # Xét bộ 3 nến liên tiếp [i-2, i-1, i]:
+    # dt1 = time_utc[i-1] - time_utc[i-2], dt2 = time_utc[i] - time_utc[i-1]
+    # spans_gap = True nếu dt1 > duration hoặc dt2 > duration (2 hàng đầu i=0, 1 mặc định False)
+    n_rows = len(resampled)
+    spans_gap_arr = np.zeros(n_rows, dtype=bool)
+    if n_rows >= 3:
+        t_series = resampled["time_utc"]
+        if t_series.dt.tz is not None:
+            t_series = t_series.dt.tz_convert("UTC").dt.tz_localize(None)
+        t_vals = t_series.to_numpy(dtype="datetime64[ns]")
+        dur_ns = np.timedelta64(duration.value, "ns")
+        dt1 = t_vals[1:-1] - t_vals[:-2]
+        dt2 = t_vals[2:] - t_vals[1:-1]
+        spans_gap_arr[2:] = (dt1 > dur_ns) | (dt2 > dur_ns)
+    resampled["spans_gap"] = spans_gap_arr
+
+    # 7. Lọc look-ahead nếu as_of được cung cấp
     if as_of is not None:
         as_of_ts = pd.to_datetime(as_of)
+        if resampled["time_available"].dt.tz is not None:
+            if as_of_ts.tzinfo is None:
+                as_of_ts = as_of_ts.tz_localize("UTC")
+            else:
+                as_of_ts = as_of_ts.tz_convert("UTC")
         resampled = resampled[resampled["time_available"] <= as_of_ts]
 
-    # 7. Lọc nến thưa nếu drop_sparse=True
+    # 8. Lọc nến thưa nếu drop_sparse=True
     if drop_sparse:
         resampled = resampled[~resampled["is_sparse"]]
 
@@ -281,7 +306,7 @@ def resample_m1(
     desired_cols = [
         "time_utc", "time_available", "open", "high", "low", "close",
         "tick_volume", "spread", "n_m1", "nominal_m1", "fill_ratio",
-        "is_sparse", "spans_break", "spans_weekend"
+        "is_sparse", "spans_break", "spans_weekend", "spans_gap"
     ]
     return resampled[desired_cols]
 
