@@ -1,6 +1,6 @@
 # SPEC_STT9_v0.1 — SMC Top-Down: Sweep M15 + Limit tại CE FVG M5
 
-**Trạng thái:** ĐÃ ĐÓNG BĂNG (Git tag gốc: `stt9-v0.1-frozen`; bản làm rõ trước khi code: `stt9-v0.1.1`; bản làm rõ trước Bước 3.1: `stt9-v0.1.2`). Sau khi tag, không sửa tại chỗ: mọi thay đổi đi kèm tag mới.
+**Trạng thái:** ĐÃ ĐÓNG BĂNG (Git tag gốc: `stt9-v0.1-frozen`; bản làm rõ trước khi code: `stt9-v0.1.1`; bản làm rõ trước Bước 3.1: `stt9-v0.1.2`; bản làm rõ trước Bước 3.2: `stt9-v0.1.3`). Sau khi tag, không sửa tại chỗ: mọi thay đổi đi kèm tag mới.
 
 ## 0. Phạm vi và thống kê
 
@@ -162,6 +162,21 @@ Mỗi thành phần (dựng H4/M15/M5, bias H4, pool/sweep M15, FVG M5, setup M5
 - **Nến thưa và nến vắt giờ nghỉ không bị loại:** Mọi nến H4, M15, M5 có `n_m1 > 0` đều nằm trong chuỗi dùng để tính swing, cấu trúc, ATR, pool, sweep và FVG (`drop_sparse = False`). Các cờ `is_sparse`, `spans_break`, `spans_weekend` chỉ là metadata kiểm toán, không lọc tín hiệu.
 - **Phạm vi của `spans_gap`:** `spans_gap` (định nghĩa bộ 3 nến `[i-2, i-1, i]` theo `SMC_SPEC.md` §4.1) chỉ dùng tại điều kiện FVG M5 (Mục 5.2). Đính chính câu chữ Mục 1: giờ nghỉ 17:00–18:00 NY trùng ranh giới nến M5/M15 nên tạo khoảng trống thời gian và sinh `spans_gap`; trên H4, nến 20:00 UTC chứa giờ nghỉ bên trong nên mang `spans_break` (và thường `is_sparse`, ~180/240 nến M1) chứ không mang `spans_gap`.
 - **Hạn chế ghi nhận:** Nến H4 20:00 UTC thứ Sáu và Chủ Nhật chỉ có khoảng 1–2 giờ dữ liệu nhưng vẫn tham gia tính swing H4 như nến đủ; đây là lựa chọn có chủ đích, không phải lỗi.
+- Không thay đổi tham số, ngưỡng hay quy tắc giao dịch nào.
+
+## 14. Làm rõ trước Bước 3.2 — Pool & Sweep M15 (v0.1.3)
+
+Nguyên tắc: định nghĩa pool/sweep kế thừa SMC_SPEC.md với mọi tham chiếu khung H1 thay bằng M15; khi SMC_SPEC im lặng thì theo code STT 8 (liquidity.py, signals.py). Chốt trước khi chạy bất kỳ phép đếm pool/sweep nào.
+
+1. **Dung sai EQH/EQL:** $|Price_1 - Price_2| \le 0{,}08 \times \text{ATR}(14, \text{M15})_{[j_2]}$, với ATR tính trên chuỗi M15 (drop_sparse = False), lấy tại nến swing 2 ($j_2$), đã đóng trước thời điểm xác nhận $j_2 + k$.
+2. **Khoảng cách EQH/EQL:** $j_2 - j_1 \le 96$ hàng nến M15 (thay $M = 24$ nến H1).
+3. **PDH/PDL ngày đóng sớm:** kế thừa SMC_SPEC.md dòng 263–264 và liquidity.py: `time_available` = giờ đóng nến M15 cuối cùng của phiên (last_bar_time + 15 phút), `bar_index_avail` = chỉ số nến đó; mức được nhận biết khi nến đầu tiên của phiên kế tiếp xuất hiện. Không có nến nào trong khoảng đóng cửa nên không quyết định nào bị ảnh hưởng.
+4. **Vùng Á thiếu dữ liệu:** không đặt ngưỡng số nến tối thiểu; chỉ cần ít nhất 1 nến M15 trong [00:00, 07:00) UTC. Số nến M15 của mỗi phiên Á được lưu làm metadata (n_bars_asia), không dùng lọc.
+5. **Kết thúc phiên Á khi thiếu nến 06:45 UTC:** cùng quy tắc mục 3 — `time_available` = giờ đóng nến cuối cùng trong [00:00, 07:00) UTC, `bar_index_avail` = chỉ số nến đó, được nhận biết khi xuất hiện nến có time_utc ≥ 07:00 UTC.
+6. **Hạn pool:** mọi loại pool (swing M15, EQH/EQL, PDH/PDL, biên Á) hết hạn theo SMC_SPEC dòng 291–296 với $M = 96$ hàng M15 đếm từ `bar_index_avail`.
+7. **DROP_CONFLICT_SWEEP:** chỉ áp dụng khi nến `s` sinh sự kiện SWEPT ở CẢ HAI phía. Nếu một phía SWEPT và phía kia BROKEN, giữ sweep ở phía SWEPT (kế thừa signals.py STT 8).
+8. **Giá tham chiếu khi gộp pool cùng hướng tại `s`:** lưu cả hai trường metadata `sweep_extreme` (High[s] cho High pool / Low[s] cho Low pool) và `pool_level_extreme` (max pool.price đối với High / min pool.price đối với Low). Không trường nào dùng để tính SL (SL theo Mục 6).
+9. **Ghi nhận:** STT 8 có khác biệt giữa signals.py (giá tham chiếu = cực trị nến) và PROTOCOL.md dòng 139 (= mức pool) cho trường metadata này; không ảnh hưởng SL/P&L STT 8, không sửa.
 - Không thay đổi tham số, ngưỡng hay quy tắc giao dịch nào.
 
 
