@@ -1,6 +1,6 @@
 # SPEC_STT9_v0.1 — SMC Top-Down: Sweep M15 + Limit tại CE FVG M5
 
-**Trạng thái:** ĐÃ ĐÓNG BĂNG (Git tag gốc: `stt9-v0.1-frozen`; Bản bổ sung làm rõ trước khi code: `stt9-v0.1.1`). Sau khi tag, không sửa tại chỗ: mọi thay đổi đi kèm tag mới.
+**Trạng thái:** ĐÃ ĐÓNG BĂNG (Git tag gốc: `stt9-v0.1-frozen`; bản làm rõ trước khi code: `stt9-v0.1.1`; bản làm rõ trước Bước 3.1: `stt9-v0.1.2`). Sau khi tag, không sửa tại chỗ: mọi thay đổi đi kèm tag mới.
 
 ## 0. Phạm vi và thống kê
 
@@ -156,5 +156,12 @@ Mỗi thành phần (dựng H4/M15/M5, bias H4, pool/sweep M15, FVG M5, setup M5
 - **Điều kiện FVG M5 lỏng hơn C9.2 của STT 8:** Điều kiện `fvg.time_available > t_close(s)` chỉ yêu cầu nến thứ ba ($i$) của FVG M5 đóng cửa sau khi nến sweep M15 `s` đóng cửa. Vì nến M15 bằng 3 nến M5, khi FVG M5 hoàn tất ở nến M5 đầu tiên hoặc thứ hai ngay sau `t_close(s)`, nến thứ nhất ($i-2$) và/hoặc nến thứ hai ($i-1$, nến xung lực) của FVG M5 có thể nằm bên trong thời gian của chính nến M15 `s`.
 - **CE có thể xa giá hiện tại và `CE_REACHED` được tính sau `N_placed`:** Vì FVG M5 có hạn tuổi 288 nến M5 (24 giờ), mức CE của FVG được chọn có thể nằm cách xa giá đóng cửa hiện tại của `c5` (dẫn đến lệnh chờ hết hạn `EXPIRED_LIMIT`), hoặc ngược lại giá tại `t_close(c5)` đã vượt qua mức CE theo chiều khớp. Trong phễu thống kê, tín hiệu vượt qua bước `INVALID_RDIST` được tính vào `N_placed`, sau đó nếu vi phạm điều kiện giá tại `t_close(c5)` thì chuyển ngay sang trạng thái kết thúc `CE_REACHED` (tách biệt với các lệnh chờ thực sự trên sổ lệnh).
 - **Lý chứng không áp sàn `0,5 × ATR(H1)` cho `R_dist`:** Trong `SMC_SPEC.md` §7.2 (thiết kế cho khung H1), sàn `0,5 × ATR(H1, 14)` được đặt cho lệnh vào Market trên nến H1 với SL đặt qua cụm nến H1. Sang STT 9, tín hiệu vào lệnh bằng Limit tại điểm hồi quy 50% (`CE`) của FVG M5 và cấu trúc xác nhận trên M5 nhằm mục đích cốt lõi là thu hẹp khoảng cách dừng lỗ $R_{\text{dist}}$ để mục tiêu $2R$ khả thi trong phiên. Việc áp sàn `0,5 × ATR(H1)` của khung H1 lên khung M5 sẽ mâu thuẫn trực tiếp với thiết kế thu hẹp $R_{\text{dist}}$ tại M5. Do đó, STT 9 giữ nguyên sàn chi phí tuyệt đối $R_{\text{dist}} \ge 12{,}5 \times \text{friction\_year}(t_{\text{signal}})$ (bảo đảm chi phí ma sát $\le 0{,}08R$ đúng chuẩn `SMC_SPEC.md` §7.2) và không áp sàn `0,5 × ATR(H1)`.
+
+## 13. Làm rõ trước Bước 3.1 (v0.1.2)
+
+- **Nến thưa và nến vắt giờ nghỉ không bị loại:** Mọi nến H4, M15, M5 có `n_m1 > 0` đều nằm trong chuỗi dùng để tính swing, cấu trúc, ATR, pool, sweep và FVG (`drop_sparse = False`). Các cờ `is_sparse`, `spans_break`, `spans_weekend` chỉ là metadata kiểm toán, không lọc tín hiệu.
+- **Phạm vi của `spans_gap`:** `spans_gap` (định nghĩa bộ 3 nến `[i-2, i-1, i]` theo `SMC_SPEC.md` §4.1) chỉ dùng tại điều kiện FVG M5 (Mục 5.2). Đính chính câu chữ Mục 1: giờ nghỉ 17:00–18:00 NY trùng ranh giới nến M5/M15 nên tạo khoảng trống thời gian và sinh `spans_gap`; trên H4, nến 20:00 UTC chứa giờ nghỉ bên trong nên mang `spans_break` (và thường `is_sparse`, ~180/240 nến M1) chứ không mang `spans_gap`.
+- **Hạn chế ghi nhận:** Nến H4 20:00 UTC thứ Sáu và Chủ Nhật chỉ có khoảng 1–2 giờ dữ liệu nhưng vẫn tham gia tính swing H4 như nến đủ; đây là lựa chọn có chủ đích, không phải lỗi.
+- Không thay đổi tham số, ngưỡng hay quy tắc giao dịch nào.
 
 
