@@ -198,7 +198,9 @@ def resample_m1(
             "tick_volume", "spread", "n_m1", "nominal_m1", "fill_ratio",
             "is_sparse", "spans_break", "spans_weekend", "spans_gap"
         ]
-        return pd.DataFrame(columns=empty_cols)
+        empty_df = pd.DataFrame(columns=empty_cols)
+        empty_df.attrs["drop_sparse"] = bool(drop_sparse)
+        return empty_df
 
     # Đảm bảo time_utc là datetime index
     if "time_utc" in df_m1.columns:
@@ -308,7 +310,9 @@ def resample_m1(
         "tick_volume", "spread", "n_m1", "nominal_m1", "fill_ratio",
         "is_sparse", "spans_break", "spans_weekend", "spans_gap"
     ]
-    return resampled[desired_cols]
+    result = resampled[desired_cols]
+    result.attrs["drop_sparse"] = bool(drop_sparse)
+    return result
 
 
 def filter_available_candles(candles_df: pd.DataFrame, as_of: pd.Timestamp | str) -> pd.DataFrame:

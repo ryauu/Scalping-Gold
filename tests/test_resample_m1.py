@@ -500,6 +500,13 @@ class TestResampleM1(unittest.TestCase):
         self.assertEqual(list(m5_tz["spans_gap"]), list(m5_drop["spans_gap"]))
         self.assertEqual(list(m5_tz["is_sparse"]), list(m5_drop["is_sparse"]))
 
+        # Kiểm tra attrs['drop_sparse'] được gán chính xác ở cả nhánh có dữ liệu lẫn DataFrame rỗng
+        self.assertIs(m5_keep.attrs.get("drop_sparse"), False)
+        self.assertIs(m5_drop.attrs.get("drop_sparse"), True)
+        empty_in = df_in.iloc[0:0].copy()
+        self.assertIs(resample_m1(empty_in, "M5", drop_sparse=False).attrs.get("drop_sparse"), False)
+        self.assertIs(resample_m1(empty_in, "M5", drop_sparse=True).attrs.get("drop_sparse"), True)
+
 
 if __name__ == "__main__":
     unittest.main()
